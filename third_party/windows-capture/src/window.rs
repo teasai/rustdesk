@@ -336,14 +336,14 @@ impl Window {
     /// Constructs a `Window` instance from a raw `HWND` handle.
     #[inline]
     #[must_use]
-    pub const fn from_raw_hwnd(hwnd: *mut std::ffi::c_void) -> Self {
+    pub fn from_raw_hwnd(hwnd: *mut std::ffi::c_void) -> Self {
         Self { window: HWND(hwnd) }
     }
 
     /// Returns the raw `HWND` handle of the window.
     #[inline]
     #[must_use]
-    pub const fn as_raw_hwnd(&self) -> *mut std::ffi::c_void {
+    pub fn as_raw_hwnd(&self) -> *mut std::ffi::c_void {
         self.window.0
     }
 

@@ -73,7 +73,7 @@ impl InternalCaptureControl {
     /// Constructs a new `InternalCaptureControl` struct.
     #[inline]
     #[must_use]
-    pub const fn new(stop: Arc<AtomicBool>) -> Self {
+    pub fn new(stop: Arc<AtomicBool>) -> Self {
         Self { stop }
     }
 

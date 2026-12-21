@@ -286,7 +286,7 @@ impl DxgiDuplicationApi {
     /// this object.
     #[inline]
     #[must_use]
-    pub const fn device(&self) -> &ID3D11Device {
+    pub fn device(&self) -> &ID3D11Device {
         &self.d3d_device
     }
 
@@ -294,56 +294,56 @@ impl DxgiDuplicationApi {
     /// GPU operations.
     #[inline]
     #[must_use]
-    pub const fn device_context(&self) -> &ID3D11DeviceContext {
+    pub fn device_context(&self) -> &ID3D11DeviceContext {
         &self.d3d_device_context
     }
 
     /// Gets the underlying [`windows::Win32::Graphics::Dxgi::IDXGIOutputDuplication`] interface.
     #[inline]
     #[must_use]
-    pub const fn duplication(&self) -> &IDXGIOutputDuplication {
+    pub fn duplication(&self) -> &IDXGIOutputDuplication {
         &self.duplication
     }
 
     /// Gets the [`windows::Win32::Graphics::Dxgi::DXGI_OUTDUPL_DESC`] of the duplication.
     #[inline]
     #[must_use]
-    pub const fn duplication_desc(&self) -> &DXGI_OUTDUPL_DESC {
+    pub fn duplication_desc(&self) -> &DXGI_OUTDUPL_DESC {
         &self.duplication_desc
     }
 
     /// Gets the underlying [`windows::Win32::Graphics::Dxgi::IDXGIDevice4`] interface.
     #[inline]
     #[must_use]
-    pub const fn dxgi_device(&self) -> &IDXGIDevice4 {
+    pub fn dxgi_device(&self) -> &IDXGIDevice4 {
         &self.dxgi_device
     }
 
     /// Gets the underlying [`windows::Win32::Graphics::Dxgi::IDXGIOutput6`] interface.
     #[inline]
     #[must_use]
-    pub const fn output(&self) -> &IDXGIOutput6 {
+    pub fn output(&self) -> &IDXGIOutput6 {
         &self.output
     }
 
     /// Gets the width of the duplication.
     #[inline]
     #[must_use]
-    pub const fn width(&self) -> u32 {
+    pub fn width(&self) -> u32 {
         self.duplication_desc.ModeDesc.Width
     }
 
     /// Gets the height of the duplication.
     #[inline]
     #[must_use]
-    pub const fn height(&self) -> u32 {
+    pub fn height(&self) -> u32 {
         self.duplication_desc.ModeDesc.Height
     }
 
     /// Gets the pixel format of the duplication.
     #[inline]
     #[must_use]
-    pub const fn format(&self) -> DxgiDuplicationFormat {
+    pub fn format(&self) -> DxgiDuplicationFormat {
         match self.duplication_desc.ModeDesc.Format {
             DXGI_FORMAT_R16G16B16A16_FLOAT => DxgiDuplicationFormat::Rgba16F,
             DXGI_FORMAT_R8G8B8A8_UNORM => DxgiDuplicationFormat::Rgba8,
@@ -355,7 +355,7 @@ impl DxgiDuplicationApi {
     /// Gets the refresh rate of the duplication as (numerator, denominator).
     #[inline]
     #[must_use]
-    pub const fn refresh_rate(&self) -> (u32, u32) {
+    pub fn refresh_rate(&self) -> (u32, u32) {
         (self.duplication_desc.ModeDesc.RefreshRate.Numerator, self.duplication_desc.ModeDesc.RefreshRate.Denominator)
     }
 
@@ -443,21 +443,21 @@ impl<'a> DxgiDuplicationFrame<'a> {
     /// Gets the width of the frame.
     #[inline]
     #[must_use]
-    pub const fn width(&self) -> u32 {
+    pub fn width(&self) -> u32 {
         self.texture_desc.Width
     }
 
     /// Gets the height of the frame.
     #[inline]
     #[must_use]
-    pub const fn height(&self) -> u32 {
+    pub fn height(&self) -> u32 {
         self.texture_desc.Height
     }
 
     /// Gets the pixel format of the frame.
     #[inline]
     #[must_use]
-    pub const fn format(&self) -> DxgiDuplicationFormat {
+    pub fn format(&self) -> DxgiDuplicationFormat {
         match self.texture_desc.Format {
             DXGI_FORMAT_R16G16B16A16_FLOAT => DxgiDuplicationFormat::Rgba16F,
             DXGI_FORMAT_R8G8B8A8_UNORM => DxgiDuplicationFormat::Rgba8,
@@ -469,28 +469,28 @@ impl<'a> DxgiDuplicationFrame<'a> {
     /// Gets the underlying Direct3D device associated with this frame.
     #[inline]
     #[must_use]
-    pub const fn device(&self) -> &ID3D11Device {
+    pub fn device(&self) -> &ID3D11Device {
         self.d3d_device
     }
 
     /// Gets the underlying Direct3D device context used for GPU operations.
     #[inline]
     #[must_use]
-    pub const fn device_context(&self) -> &ID3D11DeviceContext {
+    pub fn device_context(&self) -> &ID3D11DeviceContext {
         self.d3d_device_context
     }
 
     /// Gets the underlying IDXGIOutputDuplication interface.
     #[inline]
     #[must_use]
-    pub const fn duplication(&self) -> &IDXGIOutputDuplication {
+    pub fn duplication(&self) -> &IDXGIOutputDuplication {
         self.duplication
     }
 
     /// Gets the underlying [`windows::Win32::Graphics::Direct3D11::ID3D11Texture2D`] interface.
     #[inline]
     #[must_use]
-    pub const fn texture(&self) -> &ID3D11Texture2D {
+    pub fn texture(&self) -> &ID3D11Texture2D {
         &self.texture
     }
 
@@ -498,14 +498,14 @@ impl<'a> DxgiDuplicationFrame<'a> {
     /// texture.
     #[inline]
     #[must_use]
-    pub const fn texture_desc(&self) -> &D3D11_TEXTURE2D_DESC {
+    pub fn texture_desc(&self) -> &D3D11_TEXTURE2D_DESC {
         &self.texture_desc
     }
 
     /// Gets the frame information for the current frame.
     #[inline]
     #[must_use]
-    pub const fn frame_info(&self) -> &DXGI_OUTDUPL_FRAME_INFO {
+    pub fn frame_info(&self) -> &DXGI_OUTDUPL_FRAME_INFO {
         &self.frame_info
     }
 
@@ -695,14 +695,14 @@ enum DxgiDuplicationFrameBufferBacking<'a> {
 }
 
 impl DxgiDuplicationFrameBufferBacking<'_> {
-    const fn as_slice(&self, height: u32) -> &[u8] {
+    fn as_slice(&self, height: u32) -> &[u8] {
         match self {
             Self::Borrowed(buffer) => buffer,
             Self::Mapped(texture) => texture.as_slice(height),
         }
     }
 
-    const fn as_mut_slice(&mut self, height: u32) -> &mut [u8] {
+    fn as_mut_slice(&mut self, height: u32) -> &mut [u8] {
         match self {
             Self::Borrowed(buffer) => buffer,
             Self::Mapped(texture) => texture.as_mut_slice(height),
@@ -724,7 +724,7 @@ impl<'a> DxgiDuplicationFrameBuffer<'a> {
     /// Constructs a new `FrameBuffer`.
     #[inline]
     #[must_use]
-    pub const fn new(
+    pub fn new(
         raw_buffer: &'a mut [u8],
         width: u32,
         height: u32,
@@ -742,7 +742,7 @@ impl<'a> DxgiDuplicationFrameBuffer<'a> {
         }
     }
 
-    const fn from_mapped(
+    fn from_mapped(
         mapped_texture: MappedStagingTexture<'a>,
         width: u32,
         height: u32,
@@ -764,42 +764,42 @@ impl<'a> DxgiDuplicationFrameBuffer<'a> {
     /// Gets the width of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn width(&self) -> u32 {
+    pub fn width(&self) -> u32 {
         self.width
     }
 
     /// Gets the height of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn height(&self) -> u32 {
+    pub fn height(&self) -> u32 {
         self.height
     }
 
     /// Gets the row pitch of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn row_pitch(&self) -> u32 {
+    pub fn row_pitch(&self) -> u32 {
         self.row_pitch
     }
 
     /// Gets the depth pitch of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn depth_pitch(&self) -> u32 {
+    pub fn depth_pitch(&self) -> u32 {
         self.depth_pitch
     }
 
     /// Gets the color format of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn format(&self) -> DxgiDuplicationFormat {
+    pub fn format(&self) -> DxgiDuplicationFormat {
         self.format
     }
 
     /// Checks if the buffer has padding.
     #[inline]
     #[must_use]
-    pub const fn has_padding(&self) -> bool {
+    pub fn has_padding(&self) -> bool {
         self.width * self.bytes_per_pixel() != self.row_pitch
     }
 
@@ -841,7 +841,7 @@ impl<'a> DxgiDuplicationFrameBuffer<'a> {
     /// Gets the raw pixel data, which may include padding.
     #[inline]
     #[must_use]
-    pub const fn as_raw_buffer(&mut self) -> &mut [u8] {
+    pub fn as_raw_buffer(&mut self) -> &mut [u8] {
         self.backing.as_mut_slice(self.height)
     }
 
@@ -868,7 +868,7 @@ impl<'a> DxgiDuplicationFrameBuffer<'a> {
 
     #[inline]
     #[must_use]
-    const fn bytes_per_pixel(&self) -> u32 {
+    fn bytes_per_pixel(&self) -> u32 {
         match self.format {
             DxgiDuplicationFormat::Rgba16F => 8,
             DxgiDuplicationFormat::Rgba8 | DxgiDuplicationFormat::Bgra8 => 4,

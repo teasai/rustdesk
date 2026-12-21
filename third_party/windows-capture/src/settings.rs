@@ -131,7 +131,7 @@ impl<Flags, T: TryInto<GraphicsCaptureItemType>> Settings<Flags, T> {
     #[inline]
     #[must_use]
     #[allow(clippy::too_many_arguments)]
-    pub const fn new(
+    pub fn new(
         item: T,
         cursor_capture_settings: CursorCaptureSettings,
         draw_border_settings: DrawBorderSettings,
@@ -156,56 +156,56 @@ impl<Flags, T: TryInto<GraphicsCaptureItemType>> Settings<Flags, T> {
     /// Returns a reference to the capture item.
     #[inline]
     #[must_use]
-    pub const fn item(&self) -> &T {
+    pub fn item(&self) -> &T {
         &self.item
     }
 
     /// Returns the cursor capture settings.
     #[inline]
     #[must_use]
-    pub const fn cursor_capture(&self) -> CursorCaptureSettings {
+    pub fn cursor_capture(&self) -> CursorCaptureSettings {
         self.cursor_capture_settings
     }
 
     /// Returns the draw border settings.
     #[inline]
     #[must_use]
-    pub const fn draw_border(&self) -> DrawBorderSettings {
+    pub fn draw_border(&self) -> DrawBorderSettings {
         self.draw_border_settings
     }
 
     /// Returns the secondary window settings.
     #[inline]
     #[must_use]
-    pub const fn secondary_window(&self) -> SecondaryWindowSettings {
+    pub fn secondary_window(&self) -> SecondaryWindowSettings {
         self.secondary_window_settings
     }
 
     /// Returns the minimum update interval settings.
     #[inline]
     #[must_use]
-    pub const fn minimum_update_interval(&self) -> MinimumUpdateIntervalSettings {
+    pub fn minimum_update_interval(&self) -> MinimumUpdateIntervalSettings {
         self.minimum_update_interval_settings
     }
 
     /// Returns the dirty region settings.
     #[inline]
     #[must_use]
-    pub const fn dirty_region(&self) -> DirtyRegionSettings {
+    pub fn dirty_region(&self) -> DirtyRegionSettings {
         self.dirty_region_settings
     }
 
     /// Returns the color format.
     #[inline]
     #[must_use]
-    pub const fn color_format(&self) -> ColorFormat {
+    pub fn color_format(&self) -> ColorFormat {
         self.color_format
     }
 
     /// Returns a reference to the flags.
     #[inline]
     #[must_use]
-    pub const fn flags(&self) -> &Flags {
+    pub fn flags(&self) -> &Flags {
         &self.flags
     }
 }

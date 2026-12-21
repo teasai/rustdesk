@@ -23,7 +23,7 @@ use crate::graphics_capture_api::{self, GraphicsCaptureApi, InternalCaptureContr
 use crate::settings::{GraphicsCaptureItemType, Settings};
 use crate::winrt::WinRT;
 
-const fn dispatcher_queue_options() -> DispatcherQueueOptions {
+fn dispatcher_queue_options() -> DispatcherQueueOptions {
     DispatcherQueueOptions {
         dwSize: mem::size_of::<DispatcherQueueOptions>() as u32,
         threadType: DQTYPE_THREAD_CURRENT,
@@ -102,7 +102,7 @@ impl<T: GraphicsCaptureApiHandler + Send + 'static, E> CaptureControl<T, E> {
     /// Constructs a new [`CaptureControl`].
     #[inline]
     #[must_use]
-    pub const fn new(
+    pub fn new(
         thread_handle: JoinHandle<Result<(), GraphicsCaptureApiError<E>>>,
         halt_handle: Arc<AtomicBool>,
         callback: Arc<Mutex<T>>,

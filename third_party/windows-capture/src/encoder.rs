@@ -267,7 +267,7 @@ impl VideoSettingsBuilder {
     /// - Frame rate: 60 fps
     /// - Pixel aspect ratio: 1:1
     /// - Disabled: false
-    pub const fn new(width: u32, height: u32) -> Self {
+    pub fn new(width: u32, height: u32) -> Self {
         Self {
             bitrate: 15_000_000,
             frame_rate: 60,
@@ -280,44 +280,44 @@ impl VideoSettingsBuilder {
     }
 
     /// Sets the video codec/subtype (e.g., [`VideoSettingsSubType::HEVC`]).
-    pub const fn sub_type(mut self, sub_type: VideoSettingsSubType) -> Self {
+    pub fn sub_type(mut self, sub_type: VideoSettingsSubType) -> Self {
         self.sub_type = sub_type;
         self
     }
 
     /// Sets target bitrate in bits per second.
-    pub const fn bitrate(mut self, bitrate: u32) -> Self {
+    pub fn bitrate(mut self, bitrate: u32) -> Self {
         self.bitrate = bitrate;
         self
     }
 
     /// Sets target frame width in pixels.
-    pub const fn width(mut self, width: u32) -> Self {
+    pub fn width(mut self, width: u32) -> Self {
         self.width = width;
         self
     }
 
     /// Sets target frame height in pixels.
-    pub const fn height(mut self, height: u32) -> Self {
+    pub fn height(mut self, height: u32) -> Self {
         self.height = height;
         self
     }
 
     /// Sets target frame rate (numerator; denominator is fixed to 1).
-    pub const fn frame_rate(mut self, frame_rate: u32) -> Self {
+    pub fn frame_rate(mut self, frame_rate: u32) -> Self {
         self.frame_rate = frame_rate;
         self
     }
 
     /// Sets pixel aspect ratio as (numerator, denominator).
-    pub const fn pixel_aspect_ratio(mut self, par: (u32, u32)) -> Self {
+    pub fn pixel_aspect_ratio(mut self, par: (u32, u32)) -> Self {
         self.pixel_aspect_ratio = par;
         self
     }
     /// Disables or enables video encoding.
     ///
     /// When `true`, calls to send frames still succeed but produce no video samples.
-    pub const fn disabled(mut self, disabled: bool) -> Self {
+    pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
@@ -356,7 +356,7 @@ impl AudioSettingsBuilder {
     /// - Bits per sample: 16
     /// - Subtype: [`AudioSettingsSubType::AAC`]
     /// - Disabled: false
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             bitrate: 192_000,
             channel_count: 2,
@@ -367,32 +367,32 @@ impl AudioSettingsBuilder {
         }
     }
     /// Sets audio bitrate in bits per second.
-    pub const fn bitrate(mut self, bitrate: u32) -> Self {
+    pub fn bitrate(mut self, bitrate: u32) -> Self {
         self.bitrate = bitrate;
         self
     }
     /// Sets number of interleaved channels.
-    pub const fn channel_count(mut self, channel_count: u32) -> Self {
+    pub fn channel_count(mut self, channel_count: u32) -> Self {
         self.channel_count = channel_count;
         self
     }
     /// Sets sample rate in Hz.
-    pub const fn sample_rate(mut self, sample_rate: u32) -> Self {
+    pub fn sample_rate(mut self, sample_rate: u32) -> Self {
         self.sample_rate = sample_rate;
         self
     }
     /// Sets bits per sample.
-    pub const fn bit_per_sample(mut self, bit_per_sample: u32) -> Self {
+    pub fn bit_per_sample(mut self, bit_per_sample: u32) -> Self {
         self.bit_per_sample = bit_per_sample;
         self
     }
     /// Sets audio codec/subtype (e.g., [`AudioSettingsSubType::AAC`]).
-    pub const fn sub_type(mut self, sub_type: AudioSettingsSubType) -> Self {
+    pub fn sub_type(mut self, sub_type: AudioSettingsSubType) -> Self {
         self.sub_type = sub_type;
         self
     }
     /// Disables or enables audio encoding.
-    pub const fn disabled(mut self, disabled: bool) -> Self {
+    pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
@@ -422,11 +422,11 @@ impl ContainerSettingsBuilder {
     /// Constructs a new [`ContainerSettingsBuilder`].
     ///
     /// Default subtype: [`ContainerSettingsSubType::MPEG4`].
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self { sub_type: ContainerSettingsSubType::MPEG4 }
     }
     /// Sets the container subtype (e.g., [`ContainerSettingsSubType::MPEG4`]).
-    pub const fn sub_type(mut self, sub_type: ContainerSettingsSubType) -> Self {
+    pub fn sub_type(mut self, sub_type: ContainerSettingsSubType) -> Self {
         self.sub_type = sub_type;
         self
     }

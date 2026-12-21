@@ -83,7 +83,7 @@ impl<'a> Frame<'a> {
     #[allow(clippy::too_many_arguments)]
     #[inline]
     #[must_use]
-    pub const fn new(
+    pub fn new(
         capture_frame: Direct3D11CaptureFrame,
         d3d_device: &'a ID3D11Device,
         frame_surface: IDirect3DSurface,
@@ -99,7 +99,7 @@ impl<'a> Frame<'a> {
     /// Gets the width of the frame.
     #[inline]
     #[must_use]
-    pub const fn width(&self) -> u32 {
+    pub fn width(&self) -> u32 {
         self.desc.Width
     }
     /// Gets the dirty regions of the frame.
@@ -115,7 +115,7 @@ impl<'a> Frame<'a> {
     /// Gets the height of the frame.
     #[inline]
     #[must_use]
-    pub const fn height(&self) -> u32 {
+    pub fn height(&self) -> u32 {
         self.desc.Height
     }
 
@@ -128,42 +128,42 @@ impl<'a> Frame<'a> {
     /// Gets the color format of the frame.
     #[inline]
     #[must_use]
-    pub const fn color_format(&self) -> ColorFormat {
+    pub fn color_format(&self) -> ColorFormat {
         self.color_format
     }
 
     /// Gets the raw surface of the frame.
     #[inline]
     #[must_use]
-    pub const fn as_raw_surface(&self) -> &IDirect3DSurface {
+    pub fn as_raw_surface(&self) -> &IDirect3DSurface {
         &self.frame_surface
     }
 
     /// Gets the raw texture of the frame.
     #[inline]
     #[must_use]
-    pub const fn as_raw_texture(&self) -> &ID3D11Texture2D {
+    pub fn as_raw_texture(&self) -> &ID3D11Texture2D {
         &self.frame_texture
     }
 
     /// Gets the underlying Direct3D device associated with this frame.
     #[inline]
     #[must_use]
-    pub const fn device(&self) -> &ID3D11Device {
+    pub fn device(&self) -> &ID3D11Device {
         self.d3d_device
     }
 
     /// Gets the device context used for GPU operations on this frame.
     #[inline]
     #[must_use]
-    pub const fn device_context(&self) -> &ID3D11DeviceContext {
+    pub fn device_context(&self) -> &ID3D11DeviceContext {
         self.context
     }
 
     /// Gets the texture description of the frame.
     #[inline]
     #[must_use]
-    pub const fn desc(&self) -> &D3D11_TEXTURE2D_DESC {
+    pub fn desc(&self) -> &D3D11_TEXTURE2D_DESC {
         &self.desc
     }
 
@@ -253,14 +253,14 @@ enum FrameBufferBacking<'a> {
 }
 
 impl FrameBufferBacking<'_> {
-    const fn as_slice(&self, height: u32) -> &[u8] {
+    fn as_slice(&self, height: u32) -> &[u8] {
         match self {
             Self::Borrowed(buffer) => buffer,
             Self::Mapped(texture) => texture.as_slice(height),
         }
     }
 
-    const fn as_mut_slice(&mut self, height: u32) -> &mut [u8] {
+    fn as_mut_slice(&mut self, height: u32) -> &mut [u8] {
         match self {
             Self::Borrowed(buffer) => buffer,
             Self::Mapped(texture) => texture.as_mut_slice(height),
@@ -289,7 +289,7 @@ impl<'a> FrameBuffer<'a> {
     /// Constructs a new `FrameBuffer`.
     #[inline]
     #[must_use]
-    pub const fn new(
+    pub fn new(
         raw_buffer: &'a mut [u8],
         width: u32,
         height: u32,
@@ -300,7 +300,7 @@ impl<'a> FrameBuffer<'a> {
         Self { backing: FrameBufferBacking::Borrowed(raw_buffer), width, height, row_pitch, depth_pitch, color_format }
     }
 
-    const fn from_mapped(
+    fn from_mapped(
         mapped_texture: MappedStagingTexture<'a>,
         width: u32,
         height: u32,
@@ -322,49 +322,49 @@ impl<'a> FrameBuffer<'a> {
     /// Gets the width of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn width(&self) -> u32 {
+    pub fn width(&self) -> u32 {
         self.width
     }
 
     /// Gets the height of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn height(&self) -> u32 {
+    pub fn height(&self) -> u32 {
         self.height
     }
 
     /// Gets the row pitch of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn row_pitch(&self) -> u32 {
+    pub fn row_pitch(&self) -> u32 {
         self.row_pitch
     }
 
     /// Gets the depth pitch of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn depth_pitch(&self) -> u32 {
+    pub fn depth_pitch(&self) -> u32 {
         self.depth_pitch
     }
 
     /// Gets the color format of the frame buffer.
     #[inline]
     #[must_use]
-    pub const fn color_format(&self) -> ColorFormat {
+    pub fn color_format(&self) -> ColorFormat {
         self.color_format
     }
 
     /// Checks if the buffer has padding.
     #[inline]
     #[must_use]
-    pub const fn has_padding(&self) -> bool {
+    pub fn has_padding(&self) -> bool {
         self.width * self.bytes_per_pixel() != self.row_pitch
     }
 
     /// Gets the raw pixel data, which may include padding.
     #[inline]
     #[must_use]
-    pub const fn as_raw_buffer(&mut self) -> &mut [u8] {
+    pub fn as_raw_buffer(&mut self) -> &mut [u8] {
         self.backing.as_mut_slice(self.height)
     }
 
@@ -426,7 +426,7 @@ impl<'a> FrameBuffer<'a> {
 
     #[inline]
     #[must_use]
-    const fn bytes_per_pixel(&self) -> u32 {
+    fn bytes_per_pixel(&self) -> u32 {
         match self.color_format {
             ColorFormat::Rgba16F => 8,
             ColorFormat::Rgba8 | ColorFormat::Bgra8 => 4,

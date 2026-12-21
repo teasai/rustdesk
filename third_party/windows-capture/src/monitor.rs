@@ -415,14 +415,14 @@ impl Monitor {
     /// Constructs a `Monitor` instance from a raw `HMONITOR` handle.
     #[inline]
     #[must_use]
-    pub const fn from_raw_hmonitor(monitor: *mut std::ffi::c_void) -> Self {
+    pub fn from_raw_hmonitor(monitor: *mut std::ffi::c_void) -> Self {
         Self { monitor: HMONITOR(monitor) }
     }
 
     /// Returns the raw `HMONITOR` handle of the monitor.
     #[inline]
     #[must_use]
-    pub const fn as_raw_hmonitor(&self) -> *mut std::ffi::c_void {
+    pub fn as_raw_hmonitor(&self) -> *mut std::ffi::c_void {
         self.monitor.0
     }
 

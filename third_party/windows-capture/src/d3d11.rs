@@ -39,7 +39,7 @@ impl<T> SendDirectX<T> {
     /// Constructs a new `SendDirectX` instance.
     #[inline]
     #[must_use]
-    pub const fn new(device: T) -> Self {
+    pub fn new(device: T) -> Self {
         Self(device)
     }
 }
@@ -53,14 +53,14 @@ enum StagingTextureHandle<'a> {
 }
 
 impl StagingTextureHandle<'_> {
-    const fn texture(&self) -> &ID3D11Texture2D {
+    fn texture(&self) -> &ID3D11Texture2D {
         match self {
             Self::Owned(texture) => texture.texture(),
             Self::Borrowed(texture) => texture.texture(),
         }
     }
 
-    const fn set_mapped(&mut self, mapped: bool) {
+    fn set_mapped(&mut self, mapped: bool) {
         match self {
             Self::Owned(texture) => texture.set_mapped(mapped),
             Self::Borrowed(texture) => texture.set_mapped(mapped),
@@ -105,27 +105,27 @@ impl<'a> MappedStagingTexture<'a> {
 
     /// Returns the mapped bytes as an immutable slice for the requested number of rows.
     #[must_use]
-    pub const fn as_slice(&self, rows: u32) -> &[u8] {
+    pub fn as_slice(&self, rows: u32) -> &[u8] {
         let len = rows as usize * self.mapped.RowPitch as usize;
         unsafe { slice::from_raw_parts(self.mapped.pData.cast(), len) }
     }
 
     /// Returns the mapped bytes as a mutable slice for the requested number of rows.
     #[must_use]
-    pub const fn as_mut_slice(&mut self, rows: u32) -> &mut [u8] {
+    pub fn as_mut_slice(&mut self, rows: u32) -> &mut [u8] {
         let len = rows as usize * self.mapped.RowPitch as usize;
         unsafe { slice::from_raw_parts_mut(self.mapped.pData.cast(), len) }
     }
 
     /// Returns the row pitch reported by D3D11 for the mapped texture.
     #[must_use]
-    pub const fn row_pitch(&self) -> u32 {
+    pub fn row_pitch(&self) -> u32 {
         self.mapped.RowPitch
     }
 
     /// Returns the depth pitch reported by D3D11 for the mapped texture.
     #[must_use]
-    pub const fn depth_pitch(&self) -> u32 {
+    pub fn depth_pitch(&self) -> u32 {
         self.mapped.DepthPitch
     }
 }
@@ -267,27 +267,27 @@ impl StagingTexture {
     /// Gets the underlying [`windows::Win32::Graphics::Direct3D11::ID3D11Texture2D`].
     #[inline]
     #[must_use]
-    pub const fn texture(&self) -> &ID3D11Texture2D {
+    pub fn texture(&self) -> &ID3D11Texture2D {
         &self.inner
     }
 
     /// Gets the description of the texture.
     #[inline]
     #[must_use]
-    pub const fn desc(&self) -> D3D11_TEXTURE2D_DESC {
+    pub fn desc(&self) -> D3D11_TEXTURE2D_DESC {
         self.desc
     }
 
     /// Checks if the texture is currently mapped.
     #[inline]
     #[must_use]
-    pub const fn is_mapped(&self) -> bool {
+    pub fn is_mapped(&self) -> bool {
         self.is_mapped
     }
 
     /// Marks the texture as mapped or unmapped.
     #[inline]
-    pub const fn set_mapped(&mut self, mapped: bool) {
+    pub fn set_mapped(&mut self, mapped: bool) {
         self.is_mapped = mapped;
     }
 
