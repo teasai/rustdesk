@@ -475,7 +475,7 @@ fn get_capturer_monitor(
     let display = displays.remove(current);
 
     #[cfg(windows)]
-    if CapturerWindow::is_configured() && CapturerWindow::is_window_mode_enabled() {
+    if scrap::is_configured() && scrap::is_window_mode_enabled() {
         let capturer = match std::env::var("RUSTDESK_WINDOW_TITLE") {
             Ok(title) if !title.is_empty() => CapturerWindow::new(&title),
             _ => CapturerWindow::new_auto(),

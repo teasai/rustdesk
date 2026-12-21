@@ -4821,7 +4821,7 @@ impl Connection<'_> {
     }
 
     #[cfg(windows)]
-    async fn handle_window_list_request(&self) {
+    async fn handle_window_list_request(&mut self) {
         let mut response = WindowListResponse::new();
         response.configured = scrap::is_configured();
         match scrap::list_candidates() {
