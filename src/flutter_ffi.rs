@@ -2093,6 +2093,20 @@ pub fn session_send_mouse(session_id: SessionID, msg: String) {
     }
 }
 
+/// Ask the controlled peer for its configured capturable windows.
+pub fn session_request_window_list(session_id: SessionID) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.request_window_list();
+    }
+}
+
+/// Select whole-system capture (target=0) or a window (target=1, hwnd from list).
+pub fn session_select_window(session_id: SessionID, target: i32, hwnd: u64) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.select_window(target, hwnd);
+    }
+}
+
 pub fn session_restart_remote_device(session_id: SessionID) {
     if let Some(session) = sessions::get_session_by_session_id(&session_id) {
         session.restart_remote_device();

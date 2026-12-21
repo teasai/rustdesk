@@ -2605,6 +2605,9 @@ impl<T: InvokeUiSession> Remote<T> {
                     self.handler
                         .handle_screenshot_resp(response.sid, response.msg);
                 }
+                Some(message::Union::WindowListResponse(response)) => {
+                    self.handler.handle_window_list_response(response);
+                }
                 Some(message::Union::TerminalResponse(response)) => {
                     use base::message_proto::terminal_response::Union;
                     if let Some(Union::Opened(opened)) = &response.union {

@@ -44,6 +44,8 @@ use scrap::hwcodec::{HwRamEncoder, HwRamEncoderConfig};
 use scrap::vram::{VRamEncoder, VRamEncoderConfig};
 #[cfg(not(windows))]
 use scrap::Capturer;
+#[cfg(windows)]
+use scrap::CapturerWindow;
 use scrap::{
     aom::AomEncoderConfig,
     codec::{Encoder, EncoderCfg},
@@ -471,6 +473,36 @@ fn get_capturer_monitor(
     }
 
     let display = displays.remove(current);
+
+    #[cfg(windows)]
+    if CapturerWindow::is_configured() && CapturerWindow::is_window_mode_enabled() {
+        let capturer = match std::env::var("RUSTDESK_WINDOW_TITLE") {
+            Ok(title) if !title.is_empty() => CapturerWindow::new(&title),
+            _ => CapturerWindow::new_auto(),
+        }
+        .with_context(|| "Failed to create window capturer")?;
+        let origin = capturer.origin();
+        let width = capturer.width();
+        let height = capturer.height();
+        crate::server::input_service::set_window_input_origin(origin);
+        let privacy_mode_id = get_privacy_mode_conn_id().unwrap_or(INVALID_PRIVACY_MODE_CONN_ID);
+        log::info!(
+            "Window capture mode: origin={:?}, {}x{}",
+            origin,
+            width,
+            height
+        );
+        return Ok(CapturerInfo {
+            origin,
+            width,
+            height,
+            ndisplay,
+            current,
+            privacy_mode_id,
+            _capturer_privacy_mode_id: privacy_mode_id,
+            capturer: Box::new(capturer),
+        });
+    }
 
     #[cfg(target_os = "linux")]
     if let Display::X11(inner) = &display {
@@ -1109,7 +1141,13 @@ fn get_encoder_config(
     _source: VideoSource,
 ) -> EncoderCfg {
     #[cfg(all(windows, feature = "vram"))]
-    if _portable_service || c.is_gdi() || _source == VideoSource::Camera {
+    if _portable_service
+        || c.is_gdi()
+        || _source == VideoSource::Camera
+        // Window capture has no DXGI adapter handle; VRAM encode can't attach
+        // to it, so force the RAM encoder path like GDI does.
+        || (scrap::is_configured() && scrap::is_window_mode_enabled())
+    {
         log::info!("gdi:{}, portable:{}", c.is_gdi(), _portable_service);
         VRamEncoder::set_not_use(_name, true);
     }

@@ -34,6 +34,10 @@ hbb_common = { path = "../hbb_common" }
 base = { path = "../base" }
 webm = { git = "https://github.com/rustdesk-org/rust-webm" }
 serde = {version="1.0", features=["derive"]}
+toml = "0.7"
+
+[target.'cfg(windows)'.dependencies]
+windows-capture = { path = "../../third_party/windows-capture" }
 
 [dependencies.winapi]
 version = "0.3"

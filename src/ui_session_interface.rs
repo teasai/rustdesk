@@ -1682,6 +1682,27 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg));
     }
 
+    /// Ask the controlled side for its configured, capturable windows.
+    pub fn request_window_list(&self) {
+        let mut msg = Message::new();
+        msg.set_window_list_request(WindowListRequest::new());
+        self.send(Data::Message(msg));
+    }
+
+    /// Select whole-system capture or one specific window on the controlled side.
+    pub fn select_window(&self, target: i32, hwnd: u64) {
+        use base::message_proto::window_select::TargetType;
+        let mut select = WindowSelect::new();
+        select.target = match target {
+            1 => TargetType::WINDOW.into(),
+            _ => TargetType::WHOLE_SYSTEM.into(),
+        };
+        select.hwnd = hwnd;
+        let mut msg = Message::new();
+        msg.set_window_select(select);
+        self.send(Data::Message(msg));
+    }
+
     pub fn get_conn_token(&self) -> Option<String> {
         self.lc.read().unwrap().get_conn_token()
     }
@@ -1767,6 +1788,7 @@ pub trait InvokeUiSession: Send + Sync + Clone + 'static + Sized + Default {
     fn printer_request(&self, id: i32, path: String);
     fn handle_screenshot_resp(&self, sid: String, msg: String);
     fn handle_terminal_response(&self, response: TerminalResponse);
+    fn handle_window_list_response(&self, _response: WindowListResponse) {}
 }
 
 impl<T: InvokeUiSession> Deref for Session<T> {

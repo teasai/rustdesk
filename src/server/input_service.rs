@@ -27,10 +27,26 @@ use std::{
 };
 
 #[cfg(windows)]
+use std::sync::atomic::AtomicI32;
+#[cfg(windows)]
 use winapi::um::winuser::WHEEL_DELTA;
 
 const INVALID_CURSOR_POS: i32 = i32::MIN;
 const INVALID_DISPLAY_IDX: i32 = -1;
+
+// Set when the video capturer is capturing a single window instead of a
+// monitor. Client coordinates are relative to the captured frame, so they must
+// be shifted into screen space before being injected.
+#[cfg(windows)]
+static WINDOW_INPUT_ORIGIN_X: AtomicI32 = AtomicI32::new(0);
+#[cfg(windows)]
+static WINDOW_INPUT_ORIGIN_Y: AtomicI32 = AtomicI32::new(0);
+
+#[cfg(windows)]
+pub fn set_window_input_origin(origin: (i32, i32)) {
+    WINDOW_INPUT_ORIGIN_X.store(origin.0, Ordering::Relaxed);
+    WINDOW_INPUT_ORIGIN_Y.store(origin.1, Ordering::Relaxed);
+}
 
 #[derive(Default)]
 struct StateCursor {
@@ -1352,7 +1368,12 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
                 (evt.x, evt.y)
             };
             #[cfg(not(target_os = "linux"))]
-            let (mx, my) = (evt.x, evt.y);
+            let (mut mx, mut my) = (evt.x, evt.y);
+            #[cfg(windows)]
+            {
+                mx += WINDOW_INPUT_ORIGIN_X.load(Ordering::Relaxed);
+                my += WINDOW_INPUT_ORIGIN_Y.load(Ordering::Relaxed);
+            }
             en.mouse_move_to(mx, my);
             // Only the uinput point is in the layout space the calibration measures in.
             #[cfg(all(target_os = "linux", feature = "drm"))]

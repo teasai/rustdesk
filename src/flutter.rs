@@ -1143,6 +1143,36 @@ impl InvokeUiSession for FlutterHandler {
         }
     }
 
+    fn handle_window_list_response(&self, response: WindowListResponse) {
+        let windows: Vec<serde_json::Value> = response
+            .windows
+            .iter()
+            .map(|w| {
+                json!({
+                    "hwnd": w.hwnd.to_string(),
+                    "title": w.title,
+                    "exe": w.exe,
+                    "x": w.x,
+                    "y": w.y,
+                    "width": w.width,
+                    "height": w.height,
+                })
+            })
+            .collect();
+        self.push_event(
+            "window_list",
+            &[(
+                "data",
+                json!({
+                    "configured": response.configured,
+                    "windows": windows,
+                    "error": response.error,
+                }),
+            )],
+            &[],
+        );
+    }
+
     fn handle_terminal_response(&self, response: TerminalResponse) {
         use base::message_proto::terminal_response::Union;
 

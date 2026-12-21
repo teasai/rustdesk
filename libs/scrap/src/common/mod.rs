@@ -30,6 +30,8 @@ cfg_if! {
     } else if #[cfg(dxgi)] {
         mod dxgi;
         pub use self::dxgi::*;
+        mod window;
+        pub use self::window::*;
     } else if #[cfg(target_os = "android")] {
         mod android;
         pub use self::android::*;

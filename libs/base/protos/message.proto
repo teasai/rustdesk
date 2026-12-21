@@ -1002,6 +1002,33 @@ message PortForwardChannel {
   }
 }
 
+message WindowInfoEntry {
+  uint64 hwnd = 1;
+  string title = 2;
+  string exe = 3;
+  sint32 x = 4;
+  sint32 y = 5;
+  uint32 width = 6;
+  uint32 height = 7;
+}
+
+message WindowListRequest {}
+
+message WindowListResponse {
+  repeated WindowInfoEntry windows = 1;
+  bool configured = 2;
+  string error = 3;
+}
+
+message WindowSelect {
+  enum TargetType {
+    WHOLE_SYSTEM = 0;
+    WINDOW = 1;
+  }
+  TargetType target = 1;
+  uint64 hwnd = 2;
+}
+
 message Message {
   oneof union {
     SignedId signed_id = 3;
@@ -1037,5 +1064,8 @@ message Message {
     PortForwardChannel port_forward_channel = 33;
     // Auto Login: the peer types the password only if it is at its logon or lock screen.
     OSLogin os_login = 34;
+    WindowListRequest window_list_request = 35;
+    WindowListResponse window_list_response = 36;
+    WindowSelect window_select = 37;
   }
 }

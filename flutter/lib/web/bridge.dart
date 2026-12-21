@@ -1375,6 +1375,21 @@ class RustdeskImpl {
         () => js.context.callMethod('setByName', ['send_mouse', msg]));
   }
 
+  Future<void> sessionRequestWindowList(
+      {required UuidValue sessionId, dynamic hint}) {
+    // Window-level capture is native-only for now.
+    return Future.value();
+  }
+
+  Future<void> sessionSelectWindow(
+      {required UuidValue sessionId,
+      required int target,
+      required int hwnd,
+      dynamic hint}) {
+    // Window-level capture is native-only for now.
+    return Future.value();
+  }
+
   Future<void> sessionRestartRemoteDevice(
       {required UuidValue sessionId, dynamic hint}) {
     return Future(() => js.context.callMethod('setByName', ['restart']));

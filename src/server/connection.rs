@@ -48,7 +48,10 @@ use hbb_common::{
 use base::{
     config::keys,
     fs::{self, can_enable_overwrite_detection, JobType},
-    message_proto::{option_message::BoolOption, permission_info::Permission},
+    message_proto::{
+        option_message::BoolOption, permission_info::Permission, WindowInfoEntry,
+        WindowListResponse, WindowSelect,
+    },
 };
 #[cfg(any(target_os = "android", target_os = "ios"))]
 use scrap::android::{call_main_service_key_event, call_main_service_pointer_input};
@@ -4326,6 +4329,12 @@ impl Connection<'_> {
                         self.refresh_video_display(Some(request.display as usize));
                     }
                 }
+                Some(message::Union::WindowListRequest(_)) => {
+                    self.handle_window_list_request().await;
+                }
+                Some(message::Union::WindowSelect(select)) => {
+                    self.handle_window_select(select).await;
+                }
                 Some(message::Union::PortForwardChannel(ch)) => self.handle_port_forward_channel(ch),
                 Some(message::Union::TerminalAction(action)) => {
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -4810,6 +4819,59 @@ impl Connection<'_> {
         };
         ((failure, time), res)
     }
+
+    #[cfg(windows)]
+    async fn handle_window_list_request(&self) {
+        let mut response = WindowListResponse::new();
+        response.configured = scrap::is_configured();
+        match scrap::list_candidates() {
+            Ok(list) => {
+                for w in list {
+                    let mut entry = WindowInfoEntry::new();
+                    entry.hwnd = w.hwnd as u64;
+                    entry.title = w.title;
+                    entry.exe = w.exe;
+                    entry.x = w.origin.0;
+                    entry.y = w.origin.1;
+                    entry.width = w.width as u32;
+                    entry.height = w.height as u32;
+                    response.windows.push(entry);
+                }
+            }
+            Err(e) => response.error = e.to_string(),
+        }
+        let mut msg_out = Message::new();
+        msg_out.set_window_list_response(response);
+        self.send(msg_out).await;
+    }
+
+    #[cfg(not(windows))]
+    async fn handle_window_list_request(&self) {
+        let mut response = WindowListResponse::new();
+        response.error = "window capture is only supported on Windows".to_owned();
+        let mut msg_out = Message::new();
+        msg_out.set_window_list_response(response);
+        self.send(msg_out).await;
+    }
+
+    #[cfg(windows)]
+    async fn handle_window_select(&self, select: WindowSelect) {
+        use base::message_proto::window_select::TargetType;
+        match select.target.enum_value_or_default() {
+            TargetType::WHOLE_SYSTEM => scrap::set_window_mode(false),
+            TargetType::WINDOW => {
+                if select.hwnd == 0 {
+                    scrap::set_window_mode(false);
+                } else {
+                    scrap::set_selected_hwnd(select.hwnd);
+                }
+            }
+        }
+        self.refresh_video_display(None);
+    }
+
+    #[cfg(not(windows))]
+    async fn handle_window_select(&self, _select: WindowSelect) {}
 
     fn refresh_video_display(&self, display: Option<usize>) {
         video_service::refresh();
@@ -6504,6 +6566,9 @@ impl Connection<'_> {
             Some(message::Union::TerminalAction(_)) => "terminal_action",
             Some(message::Union::TerminalResponse(_)) => "terminal_response",
             Some(message::Union::PortForwardChannel(_)) => "port_forward_channel",
+            Some(message::Union::WindowListRequest(_)) => "window_list_request",
+            Some(message::Union::WindowListResponse(_)) => "window_list_response",
+            Some(message::Union::WindowSelect(_)) => "window_select",
             Some(message::Union::OsLogin(_)) => "os_login",
             Some(message::Union::Misc(misc)) => Self::misc_message_family(misc),
             Some(_) => "message.other",
