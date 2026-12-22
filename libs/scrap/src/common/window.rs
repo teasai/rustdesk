@@ -152,17 +152,39 @@ fn filter_windows(cfg: &CaptureConfig) -> io::Result<Vec<WindowInfo>> {
         if !cfg.apps.iter().any(|rule| rule.matches(&window)) {
             continue;
         }
-        let rect = window.rect().map_err(io_other)?;
-        out.push(WindowInfo {
-            hwnd: window.as_raw_hwnd() as usize,
-            title: window.title().unwrap_or_default(),
-            exe: window.process_name().unwrap_or_default(),
-            origin: (rect.left, rect.top),
-            width: (rect.right - rect.left).max(0) as usize,
-            height: (rect.bottom - rect.top).max(0) as usize,
-        });
+        let info = match window_info(&window) {
+            Some(info) => info,
+            None => continue,
+        };
+        out.push(info);
     }
     Ok(out)
+}
+
+/// Builds a `WindowInfo` from a window using its visible frame bounds.
+///
+/// `GetWindowRect` includes the invisible resize borders DWM adds around
+/// top-level windows; Windows Graphics Capture only captures the visible
+/// frame, so use `extended_frame_bounds` to keep origin and size in sync
+/// with the frames that actually arrive.
+fn window_info(window: &Window) -> Option<WindowInfo> {
+    let rect = window
+        .extended_frame_bounds()
+        .or_else(|_| window.rect())
+        .ok()?;
+    let width = (rect.right - rect.left).max(0) as usize;
+    let height = (rect.bottom - rect.top).max(0) as usize;
+    if width == 0 || height == 0 {
+        return None;
+    }
+    Some(WindowInfo {
+        hwnd: window.as_raw_hwnd() as usize,
+        title: window.title().unwrap_or_default(),
+        exe: window.process_name().unwrap_or_default(),
+        origin: (rect.left, rect.top),
+        width,
+        height,
+    })
 }
 
 /// Lists all windows currently allowed by the local config.
@@ -181,23 +203,9 @@ fn list_all_windows() -> io::Result<Vec<WindowInfo>> {
     let windows = Window::enumerate().map_err(io_other)?;
     let mut out = Vec::new();
     for window in windows {
-        let rect = match window.rect() {
-            Ok(r) => r,
-            Err(_) => continue,
-        };
-        let width = (rect.right - rect.left).max(0) as usize;
-        let height = (rect.bottom - rect.top).max(0) as usize;
-        if width == 0 || height == 0 {
-            continue;
+        if let Some(info) = window_info(&window) {
+            out.push(info);
         }
-        out.push(WindowInfo {
-            hwnd: window.as_raw_hwnd() as usize,
-            title: window.title().unwrap_or_default(),
-            exe: window.process_name().unwrap_or_default(),
-            origin: (rect.left, rect.top),
-            width,
-            height,
-        });
     }
     Ok(out)
 }
@@ -404,14 +412,19 @@ impl CapturerWindow {
             let (guard, _) = shared.cv.wait_timeout(slot, deadline - now).unwrap();
             slot = guard;
         }
+        // The first frame reports the exact capture surface size. Use it instead
+        // of the requested window rect so the encoder is created with the same
+        // dimensions as the frames that will actually be delivered.
+        let frame_width = if slot.width > 0 { slot.width } else { width };
+        let frame_height = if slot.height > 0 { slot.height } else { height };
         drop(slot);
 
         Ok(Self {
             shared,
             _capture: Some(capture),
             data: Vec::new(),
-            width,
-            height,
+            width: frame_width,
+            height: frame_height,
             origin,
             last_generation: 0,
         })

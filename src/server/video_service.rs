@@ -560,6 +560,9 @@ fn get_capturer_monitor(
         current,
         portable_service_running,
     )?;
+    // Back to full-screen capture: input coordinates are no longer relative to a window.
+    #[cfg(windows)]
+    crate::server::input_service::set_window_input_origin((0, 0));
     Ok(CapturerInfo {
         origin,
         width,
@@ -620,6 +623,23 @@ fn get_capturer(
     match source {
         VideoSource::Monitor => get_capturer_monitor(current, portable_service_running),
         VideoSource::Camera => get_capturer_camera(current),
+    }
+}
+
+/// True while the controlled side is capturing a single window instead of a monitor.
+///
+/// In this mode the capturer's origin/size describe a window, not a display, so
+/// monitor-change detection must be skipped or it would restart the video service
+/// forever (the window rect never equals the monitor rect).
+#[inline]
+fn is_window_capture() -> bool {
+    #[cfg(windows)]
+    {
+        scrap::selected_hwnd() != 0
+    }
+    #[cfg(not(windows))]
+    {
+        false
     }
 }
 
@@ -729,7 +749,7 @@ fn run(vs: VideoService) -> ResultType<()> {
         }
     }
     #[cfg(windows)]
-    if vs.source.is_monitor() {
+    if vs.source.is_monitor() && !is_window_capture() {
         announce_privacy_mode_display(&sp, display_idx, &c)?;
     }
     VIDEO_QOS.lock().unwrap().store_bitrate(encoder.bitrate());
@@ -796,7 +816,7 @@ fn run(vs: VideoService) -> ResultType<()> {
         if sp.is_option_true(OPTION_REFRESH)
             && refresh_allowed(first_frame, encoder_warmed_up, encoder.latency_free())
         {
-            if vs.source.is_monitor() {
+            if vs.source.is_monitor() && !is_window_capture() {
                 let _ = try_broadcast_display_changed(&sp, display_idx, &c, true);
             }
             log::info!("switch to refresh");
@@ -825,7 +845,7 @@ fn run(vs: VideoService) -> ResultType<()> {
             VRamEncoder::set_fallback_gdi(sp.name(), true);
             bail!("SWITCH");
         }
-        if vs.source.is_monitor() {
+        if vs.source.is_monitor() && !is_window_capture() {
             check_privacy_mode_changed(&sp, display_idx, &c)?;
         }
         #[cfg(windows)]
@@ -837,7 +857,7 @@ fn run(vs: VideoService) -> ResultType<()> {
             }
         }
         let now = time::Instant::now();
-        if vs.source.is_monitor() && last_check_displays.elapsed().as_millis() > 1000 {
+        if vs.source.is_monitor() && !is_window_capture() && last_check_displays.elapsed().as_millis() > 1000 {
             last_check_displays = now;
             // This check may be redundant, but it is better to be safe.
             // The previous check in `sp.is_option_true(OPTION_REFRESH)` block may be enough.
@@ -1006,7 +1026,7 @@ fn run(vs: VideoService) -> ResultType<()> {
                 };
                 // This check may be redundant, but it is better to be safe.
                 // The previous check in `sp.is_option_true(OPTION_REFRESH)` block may be enough.
-                if vs.source.is_monitor() {
+                if vs.source.is_monitor() && !is_window_capture() {
                     try_broadcast_display_changed(&sp, display_idx, &c, true)?;
                 }
 
@@ -1043,7 +1063,7 @@ fn run(vs: VideoService) -> ResultType<()> {
         let timeout_millis = 3_000u64;
         let wait_begin = Instant::now();
         while wait_begin.elapsed().as_millis() < timeout_millis as _ {
-            if vs.source.is_monitor() {
+            if vs.source.is_monitor() && !is_window_capture() {
                 check_privacy_mode_changed(&sp, display_idx, &c)?;
             }
             frame_controller.try_wait_next(&mut fetched_conn_ids, 300);

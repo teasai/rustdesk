@@ -229,6 +229,33 @@ impl Window {
         if result.is_ok() { Ok(rect) } else { Err(Error::WindowsError(unsafe { GetLastError().into() })) }
     }
 
+    /// Returns the visible frame bounds of the window in screen coordinates.
+    ///
+    /// Unlike [`Window::rect`], this excludes the invisible resize borders that
+    /// DWM adds around top-level windows, so it matches the area that Windows
+    /// Graphics Capture actually captures.
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::WindowsError`] when `DwmGetWindowAttribute` and `GetWindowRect` fail
+    #[inline]
+    pub fn extended_frame_bounds(&self) -> Result<RECT, Error> {
+        let mut rect = RECT::default();
+        let result = unsafe {
+            DwmGetWindowAttribute(
+                self.window,
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                &mut rect as *mut RECT as *mut std::ffi::c_void,
+                std::mem::size_of::<RECT>() as u32,
+            )
+        };
+        if result.is_ok() {
+            Ok(rect)
+        } else {
+            self.rect()
+        }
+    }
+
     /// Calculates the height of the window's title bar in pixels.
     ///
     /// # Errors
