@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - build/window-capture-x64
+  repository_dispatch:
+    types: [build-window-capture]
 
 env:
   SCITER_RUST_VERSION: "1.75" # https://github.com/rustdesk/rustdesk/discussions/7503, also 1.78 has ABI change which causes our sciter version not working, https://blog.rust-lang.org/2024/03/30/i128-layout-update.html
@@ -439,3 +441,4 @@ jobs:
           if-no-files-found: warn
 # zero-config window capture build
 # retrigger 1797903696
+# force trigger 1797904045
