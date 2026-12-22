@@ -475,12 +475,9 @@ fn get_capturer_monitor(
     let display = displays.remove(current);
 
     #[cfg(windows)]
-    if scrap::is_configured() && scrap::is_window_mode_enabled() {
-        let capturer = match std::env::var("RUSTDESK_WINDOW_TITLE") {
-            Ok(title) if !title.is_empty() => CapturerWindow::new(&title),
-            _ => CapturerWindow::new_auto(),
-        }
-        .with_context(|| "Failed to create window capturer")?;
+    if scrap::selected_hwnd() != 0 {
+        let capturer = CapturerWindow::new_auto()
+            .with_context(|| "Failed to create window capturer")?;
         let origin = capturer.origin();
         let width = capturer.width();
         let height = capturer.height();
@@ -1146,7 +1143,7 @@ fn get_encoder_config(
         || _source == VideoSource::Camera
         // Window capture has no DXGI adapter handle; VRAM encode can't attach
         // to it, so force the RAM encoder path like GDI does.
-        || (scrap::is_configured() && scrap::is_window_mode_enabled())
+        || scrap::selected_hwnd() != 0
     {
         log::info!("gdi:{}, portable:{}", c.is_gdi(), _portable_service);
         VRamEncoder::set_not_use(_name, true);

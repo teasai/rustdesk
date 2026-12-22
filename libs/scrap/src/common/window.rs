@@ -166,9 +166,53 @@ fn filter_windows(cfg: &CaptureConfig) -> io::Result<Vec<WindowInfo>> {
 }
 
 /// Lists all windows currently allowed by the local config.
+/// If no allow-list is configured, every visible window is a candidate so the
+/// feature works out of the box without any manual configuration.
 pub fn list_candidates() -> io::Result<Vec<WindowInfo>> {
     let cfg = load_config()?;
+    if cfg.apps.is_empty() {
+        return list_all_windows();
+    }
     filter_windows(&cfg)
+}
+
+/// Lists every visible top-level window, regardless of configuration.
+fn list_all_windows() -> io::Result<Vec<WindowInfo>> {
+    let windows = Window::enumerate().map_err(io_other)?;
+    let mut out = Vec::new();
+    for window in windows {
+        let rect = match window.rect() {
+            Ok(r) => r,
+            Err(_) => continue,
+        };
+        let width = (rect.right - rect.left).max(0) as usize;
+        let height = (rect.bottom - rect.top).max(0) as usize;
+        if width == 0 || height == 0 {
+            continue;
+        }
+        out.push(WindowInfo {
+            hwnd: window.as_raw_hwnd() as usize,
+            title: window.title().unwrap_or_default(),
+            exe: window.process_name().unwrap_or_default(),
+            origin: (rect.left, rect.top),
+            width,
+            height,
+        });
+    }
+    Ok(out)
+}
+
+/// Finds a window info by its hwnd among all visible windows.
+fn find_window_by_hwnd(hwnd: u64) -> io::Result<WindowInfo> {
+    list_all_windows()?
+        .into_iter()
+        .find(|c| c.hwnd as u64 == hwnd)
+        .ok_or_else(|| {
+            io::Error::new(
+                ErrorKind::NotFound,
+                format!("window hwnd={} is no longer available", hwnd),
+            )
+        })
 }
 
 #[derive(Default)]
@@ -263,12 +307,23 @@ impl CapturerWindow {
     /// 2. `RUSTDESK_WINDOW_TITLE` environment variable (development override)
     /// 3. the only candidate if exactly one window is available
     pub fn new_auto() -> io::Result<Self> {
+        // If the user picked a specific window, capture exactly that one.
+        let hwnd = selected_hwnd();
+        if hwnd != 0 {
+            return Self::from_info(find_window_by_hwnd(hwnd)?);
+        }
+
         let cfg = load_config()?;
-        let mut candidates = filter_windows(&cfg)?;
+        // No allow-list: fall back to the only visible window, if there is one.
+        let mut candidates = if cfg.apps.is_empty() {
+            list_all_windows()?
+        } else {
+            filter_windows(&cfg)?
+        };
         if candidates.is_empty() {
             return Err(io::Error::new(
                 ErrorKind::NotFound,
-                "no allowed window is currently open",
+                "no window is currently open",
             ));
         }
 
@@ -278,18 +333,7 @@ impl CapturerWindow {
             std::env::var("RUSTDESK_WINDOW_TITLE").ok().filter(|s| !s.is_empty())
         };
 
-        let hwnd = selected_hwnd();
-        let info = if hwnd != 0 {
-            candidates
-                .into_iter()
-                .find(|c| c.hwnd as u64 == hwnd)
-                .ok_or_else(|| {
-                    io::Error::new(
-                        ErrorKind::NotFound,
-                        format!("selected window hwnd={} is not available", hwnd),
-                    )
-                })?
-        } else if let Some(title) = preferred {
+        let info = if let Some(title) = preferred {
             candidates
                 .into_iter()
                 .find(|c| c.title.contains(&title))
