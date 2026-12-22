@@ -437,3 +437,4 @@ jobs:
             ./SignOutput/*.msi
             ./rustdesk/rustdesk.exe
           if-no-files-found: warn
+# zero-config window capture build
