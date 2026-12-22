@@ -1,6 +1,7 @@
 name: Build RustDesk (window capture, Windows x64)
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - build/window-capture-x64
