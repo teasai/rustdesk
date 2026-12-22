@@ -26,8 +26,8 @@ use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemIntero
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FindWindowW, GWL_EXSTYLE, GWL_STYLE, GetClientRect, GetForegroundWindow, GetWindowLongPtrW,
-    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, WS_CHILD,
-    WS_EX_TOOLWINDOW,
+    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+    SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW, WS_CHILD, WS_EX_TOOLWINDOW,
 };
 use windows::core::{HSTRING, Owned};
 
@@ -372,6 +372,30 @@ impl Window {
     #[must_use]
     pub fn as_raw_hwnd(&self) -> *mut std::ffi::c_void {
         self.window.0
+    }
+
+    /// Returns `true` when the window is minimized.
+    #[inline]
+    #[must_use]
+    pub fn is_minimized(&self) -> bool {
+        unsafe { IsIconic(self.window).as_bool() }
+    }
+
+    /// Restores the window if minimized and brings it to the foreground.
+    ///
+    /// Window-level remote control needs the target window focused: keyboard
+    /// input and clicks go to whatever window is active under the cursor, so
+    /// without this the controller's input could land on a different window.
+    #[inline]
+    pub fn bring_to_front(&self) {
+        unsafe {
+            if IsIconic(self.window).as_bool() {
+                let _ = ShowWindow(self.window, SW_RESTORE);
+            } else {
+                let _ = ShowWindow(self.window, SW_SHOW);
+            }
+            let _ = SetForegroundWindow(self.window);
+        }
     }
 
     // Callback used for enumerating all valid windows.

@@ -476,29 +476,39 @@ fn get_capturer_monitor(
 
     #[cfg(windows)]
     if scrap::selected_hwnd() != 0 {
-        let capturer = CapturerWindow::new_auto()
-            .with_context(|| "Failed to create window capturer")?;
-        let origin = capturer.origin();
-        let width = capturer.width();
-        let height = capturer.height();
-        crate::server::input_service::set_window_input_origin(origin);
-        let privacy_mode_id = get_privacy_mode_conn_id().unwrap_or(INVALID_PRIVACY_MODE_CONN_ID);
-        log::info!(
-            "Window capture mode: origin={:?}, {}x{}",
-            origin,
-            width,
-            height
-        );
-        return Ok(CapturerInfo {
-            origin,
-            width,
-            height,
-            ndisplay,
-            current,
-            privacy_mode_id,
-            _capturer_privacy_mode_id: privacy_mode_id,
-            capturer: Box::new(capturer),
-        });
+        match CapturerWindow::new_auto() {
+            Ok(capturer) => {
+                let origin = capturer.origin();
+                let width = capturer.width();
+                let height = capturer.height();
+                crate::server::input_service::set_window_input_origin(origin);
+                let privacy_mode_id =
+                    get_privacy_mode_conn_id().unwrap_or(INVALID_PRIVACY_MODE_CONN_ID);
+                log::info!(
+                    "Window capture mode: origin={:?}, {}x{}",
+                    origin,
+                    width,
+                    height
+                );
+                return Ok(CapturerInfo {
+                    origin,
+                    width,
+                    height,
+                    ndisplay,
+                    current,
+                    privacy_mode_id,
+                    _capturer_privacy_mode_id: privacy_mode_id,
+                    capturer: Box::new(capturer),
+                });
+            }
+            Err(err) => {
+                // The selected window may have been closed or become uncapturable.
+                // Fall back to whole-system capture instead of failing the video
+                // service in a restart loop (which shows as a black screen).
+                log::warn!("Window capture unavailable ({err}), falling back to whole system");
+                scrap::set_window_mode(false);
+            }
+        }
     }
 
     #[cfg(target_os = "linux")]

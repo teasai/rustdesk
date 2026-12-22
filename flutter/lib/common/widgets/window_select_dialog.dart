@@ -35,16 +35,7 @@ void showWindowSelectDialog(FFI ffi) {
               ],
             );
           }
-          if (model.windows.isEmpty) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(translate('No configured windows')),
-                SizedBox(height: 8),
-              ],
-            );
-          }
+          final selected = model.selectedHwnd;
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,25 +44,39 @@ void showWindowSelectDialog(FFI ffi) {
                 leading: Icon(Icons.desktop_windows),
                 title: Text(translate('Whole system')),
                 subtitle: Text(translate('Control entire desktop')),
+                trailing: selected.isEmpty
+                    ? Icon(Icons.check,
+                        color: Theme.of(context).colorScheme.primary)
+                    : null,
                 onTap: () {
                   model.selectWholeSystem();
                   close();
                 },
               ),
               const Divider(height: 1),
-              for (final window in model.windows)
-                ListTile(
-                  leading: Icon(Icons.picture_in_picture_alt),
-                  title: Text(window.title.isEmpty
-                      ? translate('Untitled window')
-                      : window.title),
-                  subtitle: Text(
-                      '${window.exe}  ${window.width}x${window.height}'),
-                  onTap: () {
-                    model.selectWindow(window);
-                    close();
-                  },
-                ),
+              if (model.windows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(translate('No windows available')),
+                )
+              else
+                for (final window in model.windows)
+                  ListTile(
+                    leading: Icon(Icons.picture_in_picture_alt),
+                    title: Text(window.title.isEmpty
+                        ? translate('Untitled window')
+                        : window.title),
+                    subtitle: Text(
+                        '${window.exe}  ${window.width}x${window.height}'),
+                    trailing: window.hwnd == selected
+                        ? Icon(Icons.check,
+                            color: Theme.of(context).colorScheme.primary)
+                        : null,
+                    onTap: () {
+                      model.selectWindow(window);
+                      close();
+                    },
+                  ),
             ],
           );
         },

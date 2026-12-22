@@ -203,9 +203,19 @@ fn list_all_windows() -> io::Result<Vec<WindowInfo>> {
     let windows = Window::enumerate().map_err(io_other)?;
     let mut out = Vec::new();
     for window in windows {
-        if let Some(info) = window_info(&window) {
-            out.push(info);
+        // Minimized windows cannot be captured (Windows Graphics Capture yields
+        // black frames for them), and untitled/system windows are noise in the picker.
+        if window.is_minimized() {
+            continue;
         }
+        let info = match window_info(&window) {
+            Some(info) => info,
+            None => continue,
+        };
+        if info.title.is_empty() || info.exe.eq_ignore_ascii_case("rustdesk.exe") {
+            continue;
+        }
+        out.push(info);
     }
     Ok(out)
 }
@@ -383,6 +393,11 @@ impl CapturerWindow {
                 "target window has zero size",
             ));
         }
+
+        // Focus the target window: remote keyboard input follows the foreground
+        // window, and clicks must land on this window rather than on whatever
+        // happens to cover it.
+        window.bring_to_front();
 
         let shared = Arc::new(Shared::new());
         let settings = Settings::new(

@@ -47,11 +47,13 @@ class WindowModel with ChangeNotifier {
   bool _configured = false;
   String _error = '';
   bool _loading = false;
+  String _selectedHwnd = '';
 
   List<RemoteWindowInfo> get windows => _windows;
   bool get configured => _configured;
   String get error => _error;
   bool get loading => _loading;
+  String get selectedHwnd => _selectedHwnd;
 
   WindowModel(this.parent);
 
@@ -105,6 +107,8 @@ class WindowModel with ChangeNotifier {
   Future<void> selectWholeSystem() async {
     final sessionId = parent.target?.sessionId;
     if (sessionId == null) return;
+    _selectedHwnd = '';
+    notifyListeners();
     await bind.sessionSelectWindow(sessionId: sessionId, target: 0, hwnd: 0);
   }
 
@@ -113,6 +117,8 @@ class WindowModel with ChangeNotifier {
     if (sessionId == null) return;
     final hwnd = int.tryParse(window.hwnd) ?? 0;
     if (hwnd == 0) return;
+    _selectedHwnd = window.hwnd;
+    notifyListeners();
     await bind.sessionSelectWindow(
         sessionId: sessionId, target: 1, hwnd: hwnd);
   }
