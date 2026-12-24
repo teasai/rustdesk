@@ -14,6 +14,7 @@ import '../../common/widgets/remote_input.dart';
 import '../../common.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/toolbar.dart';
+import '../../common/widgets/window_select_dialog.dart';
 import '../../models/model.dart';
 import '../../models/input_model.dart';
 import '../../models/platform_model.dart';
@@ -92,6 +93,7 @@ class _RemotePageState extends State<RemotePage>
   Timer? _timer;
   String keyboardMode = "legacy";
   bool _isWindowBlur = false;
+  bool _windowSelectAutoShown = false;
   // Known macOS remote-input trade-offs (kept simple intentionally):
   // 1. Dialogs rely on FocusNode loss plus middleBlocked, not mirrored dialog
   //    state. Reproduce: activate remote input, open a dialog, then type.
@@ -795,6 +797,44 @@ class _RemotePageState extends State<RemotePage>
               _ffi.ffiModel.pi.isSet.isFalse ? emptyOverlay() : Offstage(),
             ],
           ),
+          // Mask covering the remote picture until the user picks a window
+          // (or whole system) after connecting.
+          AnimatedBuilder(
+            animation: _ffi.windowModel,
+            builder: (context, _) {
+              if (!_ffi.windowModel.initialSelectionPending) {
+                return const Offstage();
+              }
+              return Positioned.fill(
+                child: Container(
+                  color: kColorCanvas,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          translate('Select a program window or the whole system'),
+                          style: const TextStyle(fontSize: 18, color: Colors.white),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => showWindowSelectDialog(_ffi,
+                              initialChoice: true),
+                          icon: const Icon(Icons.picture_in_picture_alt),
+                          label: Text(translate('Select window')),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () => _ffi.windowModel.selectWholeSystem(),
+                          child: Text(translate('Whole system')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ],
       );
     }
@@ -815,6 +855,22 @@ class _RemotePageState extends State<RemotePage>
             // Recreate the block state to refresh the state.
             _blockableOverlayState = BlockableOverlayState();
             _blockableOverlayState.applyFfi(_ffi);
+          }
+          // Window capture mode: right after connecting, ask the user to pick a
+          // program window from the controlled side (or the whole desktop).
+          // The screen behind is covered by a mask until a choice is made.
+          if (!_windowSelectAutoShown) {
+            _windowSelectAutoShown = true;
+            if (_ffi.ffiModel.pi.platform == kPeerPlatformWindows) {
+              _ffi.windowModel.startInitialSelection();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (mounted && _ffi.windowModel.initialSelectionPending) {
+                    showWindowSelectDialog(_ffi, initialChoice: true);
+                  }
+                });
+              });
+            }
           }
           // Block the whole `bodyWidget()` when dialog shows.
           return BlockableOverlay(

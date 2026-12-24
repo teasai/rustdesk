@@ -420,7 +420,7 @@ impl CapturerWindow {
         let capture = match attempt(SecondaryWindowSettings::Exclude, DrawBorderSettings::WithoutBorder) {
             Ok(c) => c,
             Err(err) => {
-                log::warn!("window capture options unsupported, fallback to defaults: {err}");
+                eprintln!("window capture options unsupported, fallback to defaults: {err}");
                 attempt(SecondaryWindowSettings::Default, DrawBorderSettings::Default)?
             }
         };

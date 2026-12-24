@@ -48,12 +48,25 @@ class WindowModel with ChangeNotifier {
   String _error = '';
   bool _loading = false;
   String _selectedHwnd = '';
+  bool _initialSelectionPending = false;
 
   List<RemoteWindowInfo> get windows => _windows;
   bool get configured => _configured;
   String get error => _error;
   bool get loading => _loading;
   String get selectedHwnd => _selectedHwnd;
+  bool get initialSelectionPending => _initialSelectionPending;
+
+  void startInitialSelection() {
+    _initialSelectionPending = true;
+    notifyListeners();
+  }
+
+  void endInitialSelection() {
+    if (!_initialSelectionPending) return;
+    _initialSelectionPending = false;
+    notifyListeners();
+  }
 
   WindowModel(this.parent);
 
@@ -108,6 +121,7 @@ class WindowModel with ChangeNotifier {
     final sessionId = parent.target?.sessionId;
     if (sessionId == null) return;
     _selectedHwnd = '';
+    _initialSelectionPending = false;
     notifyListeners();
     await bind.sessionSelectWindow(sessionId: sessionId, target: 0, hwnd: 0);
   }
@@ -118,6 +132,7 @@ class WindowModel with ChangeNotifier {
     final hwnd = int.tryParse(window.hwnd) ?? 0;
     if (hwnd == 0) return;
     _selectedHwnd = window.hwnd;
+    _initialSelectionPending = false;
     notifyListeners();
     await bind.sessionSelectWindow(
         sessionId: sessionId, target: 1, hwnd: hwnd);
