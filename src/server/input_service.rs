@@ -41,11 +41,81 @@ const INVALID_DISPLAY_IDX: i32 = -1;
 static WINDOW_INPUT_ORIGIN_X: AtomicI32 = AtomicI32::new(0);
 #[cfg(windows)]
 static WINDOW_INPUT_ORIGIN_Y: AtomicI32 = AtomicI32::new(0);
+#[cfg(windows)]
+static WINDOW_INPUT_HWND: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[cfg(windows)]
 pub fn set_window_input_origin(origin: (i32, i32)) {
     WINDOW_INPUT_ORIGIN_X.store(origin.0, Ordering::Relaxed);
     WINDOW_INPUT_ORIGIN_Y.store(origin.1, Ordering::Relaxed);
+}
+
+/// Restricts pointer coordinates to a specific window while window capture is active.
+/// Passing 0 disables the restriction (whole-system capture).
+#[cfg(windows)]
+pub fn set_window_input_hwnd(hwnd: u64) {
+    WINDOW_INPUT_HWND.store(hwnd, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// In window mode, makes sure the shared window is the foreground window before a
+/// key is injected, so keyboard input cannot land on another application (e.g.
+/// after an Alt+Tab).
+#[cfg(windows)]
+pub fn ensure_target_window_focused() {
+    let hwnd = WINDOW_INPUT_HWND.load(std::sync::atomic::Ordering::Relaxed);
+    if hwnd == 0 {
+        return;
+    }
+    unsafe {
+        use windows::Win32::Foundation::{HWND, RECT};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetForegroundWindow, GetWindowRect, IsIconic, IsWindow, SetForegroundWindow, ShowWindow,
+            SW_RESTORE,
+        };
+        let target = HWND(hwnd as *mut std::ffi::c_void);
+        if !IsWindow(Some(target)).as_bool() {
+            return;
+        }
+        if GetForegroundWindow() == target {
+            return;
+        }
+        if IsIconic(target).as_bool() {
+            let _ = ShowWindow(target, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(target);
+        // Keep input coordinates aligned with where the window actually is.
+        let mut rect = RECT::default();
+        if GetWindowRect(target, &mut rect).is_ok() {
+            WINDOW_INPUT_ORIGIN_X.store(rect.left, std::sync::atomic::Ordering::Relaxed);
+            WINDOW_INPUT_ORIGIN_Y.store(rect.top, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
+/// Clamps screen-space pointer coordinates to the target window's current rect,
+/// so a controller cannot move/click outside the shared window. Also re-reads the
+/// rect on every event so it stays correct if the window is moved or resized.
+#[cfg(windows)]
+fn clamp_to_target_window(mx: &mut i32, my: &mut i32) {
+    let hwnd = WINDOW_INPUT_HWND.load(std::sync::atomic::Ordering::Relaxed);
+    if hwnd == 0 {
+        return;
+    }
+    unsafe {
+        use windows::Win32::Foundation::{HWND, RECT};
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, IsWindow};
+        let handle = HWND(hwnd as *mut std::ffi::c_void);
+        if !IsWindow(Some(handle)).as_bool() {
+            return;
+        }
+        let mut rect = RECT::default();
+        if GetWindowRect(handle, &mut rect).is_ok() {
+            let max_x = (rect.right - 1).max(rect.left);
+            let max_y = (rect.bottom - 1).max(rect.top);
+            *mx = (*mx).clamp(rect.left, max_x);
+            *my = (*my).clamp(rect.top, max_y);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -1373,6 +1443,7 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
             {
                 mx += WINDOW_INPUT_ORIGIN_X.load(Ordering::Relaxed);
                 my += WINDOW_INPUT_ORIGIN_Y.load(Ordering::Relaxed);
+                clamp_to_target_window(&mut mx, &mut my);
             }
             en.mouse_move_to(mx, my);
             // Only the uinput point is in the layout space the calibration measures in.
@@ -1625,6 +1696,7 @@ pub fn handle_key(evt: &KeyEvent) {
 #[inline]
 #[cfg(target_os = "windows")]
 pub fn handle_key(evt: &KeyEvent) {
+    ensure_target_window_focused();
     crate::portable_service::client::handle_key(evt);
 }
 

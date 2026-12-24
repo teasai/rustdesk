@@ -482,6 +482,7 @@ fn get_capturer_monitor(
                 let width = capturer.width();
                 let height = capturer.height();
                 crate::server::input_service::set_window_input_origin(origin);
+                crate::server::input_service::set_window_input_hwnd(scrap::selected_hwnd());
                 let privacy_mode_id =
                     get_privacy_mode_conn_id().unwrap_or(INVALID_PRIVACY_MODE_CONN_ID);
                 log::info!(
@@ -573,6 +574,7 @@ fn get_capturer_monitor(
     // Back to full-screen capture: input coordinates are no longer relative to a window.
     #[cfg(windows)]
     crate::server::input_service::set_window_input_origin((0, 0));
+    crate::server::input_service::set_window_input_hwnd(0);
     Ok(CapturerInfo {
         origin,
         width,

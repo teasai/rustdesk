@@ -400,17 +400,30 @@ impl CapturerWindow {
         window.bring_to_front();
 
         let shared = Arc::new(Shared::new());
-        let settings = Settings::new(
-            window,
-            CursorCaptureSettings::Default,
-            DrawBorderSettings::Default,
-            SecondaryWindowSettings::Default,
-            MinimumUpdateIntervalSettings::Default,
-            DirtyRegionSettings::Default,
-            ColorFormat::Bgra8,
-            shared.clone(),
-        );
-        let capture = FrameHandler::start_free_threaded(settings).map_err(io_other)?;
+        // Exclude secondary windows so the captured picture shows ONLY the target
+        // window's own content (no overlapping apps, no desktop behind it), and
+        // don't draw the yellow capture border. Fall back to defaults on systems
+        // that don't support these session options.
+        let attempt = |secondary: SecondaryWindowSettings, border: DrawBorderSettings| {
+            let settings = Settings::new(
+                window,
+                CursorCaptureSettings::WithoutCursor,
+                border,
+                secondary,
+                MinimumUpdateIntervalSettings::Default,
+                DirtyRegionSettings::Default,
+                ColorFormat::Bgra8,
+                shared.clone(),
+            );
+            FrameHandler::start_free_threaded(settings).map_err(io_other)
+        };
+        let capture = match attempt(SecondaryWindowSettings::Exclude, DrawBorderSettings::WithoutBorder) {
+            Ok(c) => c,
+            Err(err) => {
+                log::warn!("window capture options unsupported, fallback to defaults: {err}");
+                attempt(SecondaryWindowSettings::Default, DrawBorderSettings::Default)?
+            }
+        };
 
         let deadline = Instant::now() + Duration::from_secs(5);
         let mut slot = shared.slot.lock().unwrap();
